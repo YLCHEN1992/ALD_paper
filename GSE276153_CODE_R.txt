@@ -1,0 +1,381 @@
+gsav=function(x,name,width=8,height=8,dpi=600){
+address=getwd() 
+if(file.exists("./CDraft")==TRUE){cat("CDraft Existed!\n")}else{
+dir.create("./CDraft",recursive=TRUE);cat("CDraft Created\n")}
+setwd("./CDraft");ggsave(paste(gsub(":","_",Sys.time()),name,sep="_"),x,width=width,height=height,dpi=dpi)
+cat("File had been saved sucessfully under ",paste(address,"/CDraft",sep=""),"\n")
+setwd(address)}
+
+PCA=pca(t(data[,-1]))
+pp=ggplot(PCA$df)+geom_point(aes(x =PC1,y =PC2, fill=rownames(PCA$df)), alpha=0.9, size=5,shape=21)+
+    labs(x=PCA$pc1,y=PCA$pc2,title="Sample PCA Result")+scale_fill_discrete(name="Types")+
+    theme_bw()+theme(plot.title=element_text(hjust = 0.5,face ="bold"),legend.position="right",
+                     legend.title=element_text(face ="bold"),axis.title=element_text(face ="bold"),text=element_text(hjust = 0.5,face ="bold"))+
+ geom_text(aes(x =PC1,y =PC2,label=rownames(PCA$df)),col="black",hjust = 1, vjust = 1.5)
+
+cbp=c("#ed1299","#09f9f5","#246b93","#cc8e12","#d561dd","#c93f00","#ddd53e",
+"#4aef7b","#e86502","#9ed84e","#39ba30","#6ad157","#8249aa","#99db27","#e07233",
+"#ff523f","#ce2523","#f7aa5d","#cebb10","#03827f","#931635","#373bbf","#a1ce4c",
+"#ef3bb6","#d66551","#1a918f","#ff66fc","#2927c4","#7149af","#57e559","#8e3af4",
+"#f9a270","#22547f","#db5e92","#edd05e","#6f25e8","#0dbc21","#280f7a","#6373ed",
+"#5b910f","#7b34c1","#0cf29a","#d80fc1","#dd27ce","#07a301","#167275","#391c82",
+"#2baeb5","#925bea","#63ff4f")
+pca=function(x){
+my_data=x
+my_data=scale(my_data, center = T, scale = T)
+mtcars.pca=prcomp(my_data, center = F,scale. = F)
+sm.importance=as.data.frame(summary(mtcars.pca)$importance)
+pc1=paste("PC1(",format(sm.importance$PC1[2]*100),"%)",sep="")
+pc2=paste("PC2(",format(sm.importance$PC2[2]*100),"%)",sep="")
+pc3=paste("PC3(",format(sm.importance$PC3[2]*100),"%)",sep="")
+PCA=as.data.frame(mtcars.pca$x)
+st=gsub("\\d","",rownames(my_data))
+lst=unique(st)
+cl=c();for(i in 1:length(st)){cl=c(cl,rep(cbp[i],length(which(st%in%lst[i]))))}
+PCA$type =st; PCA$col=cl
+return(list(df=PCA,pc1=pc1,pc2=pc2,pc3=pc3))}
+
+
+LOG2=function(x,mx,my){m=c();for( i in 1:nrow(x)){m=c(m,log(mean(unlist(c(x[i,mx])),na.rm=T)/mean(unlist(c(x[i,my])),na.rm=T),2))};m}
+PJ=function(x,mx,my){m=c();for( i in 1:nrow(x)){m=c(m,t.test(x[i,mx],x[i,my])$p.value)};m}
+
+A=data[,c(1,4,5,7,8)]
+A$log2=LOG2(A,4:5,2:3)
+A$pj=PJ(A,4:5,2:3)
+A=A[!is.infinite(A$log2),]
+A=na.omit(A)
+A$type="None"
+A$type[A$log2>1&A$pj<0.05]="Up"
+A$type[A$log2< -1&A$pj<0.05]="Down"
+
+pp=ggplot(A)+geom_point(aes(x =log2,y = -log10(pj), fill=type),
+alpha=0.9, size=3,shape=21)+scale_fill_manual(name="RegTypes",values=c("#546de5", "#d2dae2","#ff4757"))+
+geom_vline(xintercept=c(-1,1),lty=4,col="black",lwd=0.8)+
+geom_hline(yintercept =-log10(0.05),lty=4,col="black",lwd=0.8)+
+labs(x="log2(fold change)",y="-log10 (p-value)",title="Degs A (PT1 Vs. NC1)")+
+theme_bw()+theme(plot.title=element_text(hjust = 0.5,face ="bold"),legend.position="right",
+legend.title=element_text(face ="bold"),axis.title=element_text(face ="bold"))
+gsav(pp,"abvlo.png",5,4)
+
+B=data[,c(1,7:8,2:3)]
+B$log2=LOG2(B,2:3,4:5)
+B$pj=PJ(B,2:3,4:5)
+B=B[!is.infinite(B$log2),]
+B=na.omit(B)
+B$type="None"
+B$type[B$log2>1&B$pj<0.05]="Up"
+B$type[B$log2< -1&B$pj<0.05]="Down"
+
+pp=ggplot(B)+geom_point(aes(x =log2,y = -log10(pj), fill=type),
+alpha=0.9, size=3,shape=21)+scale_fill_manual(name="RegTypes",values=c("#546de5", "#d2dae2","#ff4757"))+
+geom_vline(xintercept=c(-1,1),lty=4,col="black",lwd=0.8)+
+geom_hline(yintercept =-log10(0.05),lty=4,col="black",lwd=0.8)+
+labs(x="log2(fold change)",y="-log10 (p-value)",title="Degs B (PT1 Vs. FXX)")+
+theme_bw()+theme(plot.title=element_text(hjust = 0.5,face ="bold"),legend.position="right",
+legend.title=element_text(face ="bold"),axis.title=element_text(face ="bold"))
+gsav(pp,"abvlo.png",5,4)
+
+D=data[,c(1,4:5,2:3)]
+D$log2=LOG2(D,2:3,4:5)
+D$pj=PJ(D,2:3,4:5)
+D=D[!is.infinite(D$log2),]
+D=na.omit(D)
+D$type="None"
+D$type[D$log2>1&D$pj<0.05]="Up"
+D$type[D$log2< -1&D$pj<0.05]="Down"
+
+pp=ggplot(D)+geom_point(aes(x =log2,y = -log10(pj), fill=type),
+alpha=0.9, size=3,shape=21)+scale_fill_manual(name="RegTypes",values=c("#546de5", "#d2dae2","#ff4757"))+
+geom_vline(xintercept=c(-1,1),lty=4,col="black",lwd=0.8)+
+geom_hline(yintercept =-log10(0.05),lty=4,col="black",lwd=0.8)+
+labs(x="log2(fold change)",y="-log10 (p-value)",title="Degs D (NC1 Vs. FXX)")+
+theme_bw()+theme(plot.title=element_text(hjust = 0.5,face ="bold"),legend.position="right",
+legend.title=element_text(face ="bold"),axis.title=element_text(face ="bold"))
+gsav(pp,"abvlo.png",5,4)
+
+C=data[,c(1,9,6)]
+C=C[C$TU!=0,]
+C=C[C$CF!=0,]
+C$d=apply(C[,-1],1,function(x){(x[1]-x[2])/mean(x)})
+C$f=apply(C[,-1],1,function(x){x[1]/x[2]})
+C$type="None"
+C$type[C$f>2 &C$d>0.5]="Up"
+C$type[C$f< (1/2) &C$d< -0.5]="Down"
+
+pp=ggplot(C)+geom_point(aes(x =log10(CF),y =log10(TU),fill=type),shape=21,alpha=0.9, size=3)+
+scale_fill_manual(name="RegTypes",values=c( "#546de5","#d2dae2","#ff4757"))+
+labs(x="log10(TU)",y="log10(CF)",title="Degs C (TU Vs. NC2)")+
+theme_bw()+theme(plot.title=element_text(hjust = 0.5,face ="bold"),legend.position="right",
+legend.title=element_text(face ="bold"),axis.title=element_text(face ="bold"))
+gsav(pp,"abvlo.png",5,4)
+
+
+E=data[,c(1,7:8)]
+E=E[E$T1!=0,]
+E=E[E$T2!=0,]
+E$d=apply(E[,-1],1,function(x){(x[1]-x[2])/mean(x)})
+E$f=apply(E[,-1],1,function(x){x[1]/x[2]})
+E$type="None"
+E$type[E$f>2 &E$d>0.5]="Up"
+E$type[E$f< (1/2) &E$d< -0.5]="Down"
+pp=ggplot(E)+geom_point(aes(x =log10(T2),y =log10(T1),fill=type),shape=21,alpha=0.9, size=3)+
+scale_fill_manual(name="RegTypes",values=c( "#546de5","#d2dae2","#ff4757"))+
+labs(x="log10(T2)",y="log10(T1)",title="Degs E (T1 Vs. T2)")+
+theme_bw()+theme(plot.title=element_text(hjust = 0.5,face ="bold"),legend.position="right",
+legend.title=element_text(face ="bold"),axis.title=element_text(face ="bold"))
+gsav(pp,"abvlo.png",5,4)
+
+
+
+
+gsav2up=function(){
+if(file.exists("./CDraft")==TRUE){cat("CDraft Existed!\n")}else{
+dir.create("./CDraft",recursive=TRUE);cat("CDraft Created\n")};setwd("./CDraft")}
+gsav2down=function(){add=getwd();
+cat(paste("File had been saved sucessfully under ",add,"\n",sep=""))}
+
+vcb=c("red","orange","yellow","blue","violet")
+l=list();length(l)=5
+names(l)=c("DEGs A","DEGs B","DEGs C","DEGs D","DEGs E")
+l[1]=list(A[A$type!="None",1])
+l[2]=list(B[B$type!="None",1])
+l[3]=list(C[C$type!="None",1])
+l[4]=list(D[D$type!="None",1])
+l[5]=list(E[E$type!="None",1])
+co=vcb[1:length(l)]
+
+sname=paste(gsub(":","_",Sys.time()),"cven.PNG",sep="_")
+address=getwd();gsav2up();
+venn.diagram(l,sname,resolution = 900,alpha=0.5,
+fill=co,main="Set theory analysis of different DEGs",main.pos= c(0.5,1.05),cat.cex = 0.7,cat.fontface=4,
+main.fontface=4,sub="",sub.fontface="bold")
+gsav2down();setwd(address)
+
+
+
+
+
+
+r=intersect(l[[1]],l[[2]])
+r=intersect(r,l[[3]])
+setdiff(r,l[[4]])
+
+pp=pheatmap(ssdata,scale="row",main="Heatmap of Candicates ",border=FALSE, fontsize = 14,
+color=colorRampPalette(c("green3","black","red3"))(100),show_rownames=T,show_colnames=T)
+gsav(pp,"hot.png",4,4)
+
+pp=pheatmap(alldata,scale="row",main="Heatmap of DEGs",border=FALSE,fontsize = 14,
+color=colorRampPalette(c("green3","black","red3"))(100),show_rownames=F,show_colnames=T)
+gsav(pp,"hot.png",4,4)
+
+
+install.packages('BiocManager')
+BiocManager::install('Mfuzz')
+library(Mfuzz)
+mdata=data
+mdata$cmean=apply(mdata,1,function(x){mean(as.numeric(x[4:5]))})
+mdata=mdata[,c(1,10,7:9)]
+smdata=as.matrix(mdata[,-1])
+rownames(smdata)=mdata[,1]
+smdata=smdata[!duplicated(rownames(smdata)),]
+colnames(smdata)[1]="Cm"
+mfuzz_class <- new('ExpressionSet',exprs = smdata)
+mfuzz_class <- filter.NA(mfuzz_class, thres = 0.25)
+mfuzz_class <- fill.NA(mfuzz_class, mode = 'mean')
+mfuzz_class <- filter.std(mfuzz_class, min.std = 0)
+mfuzz_class <- standardise(mfuzz_class)
+set.seed(123)
+cluster_num <- 9
+mfuzz_cluster <- mfuzz(mfuzz_class, c = cluster_num, m = mestimate(mfuzz_class))
+mfuzz.plot2(mfuzz_class, cl = mfuzz_cluster, mfrow = c(3, 3), time.labels = colnames(smdata))
+
+mdata=data
+mdata=mdata[,c(1,4:5,7:9)]
+smdata=as.matrix(mdata[,-1])
+rownames(smdata)=mdata[,1]
+smdata=smdata[!duplicated(rownames(smdata)),]
+mfuzz_class <- new('ExpressionSet',exprs = smdata)
+mfuzz_class <- filter.NA(mfuzz_class, thres = 0.25)
+mfuzz_class <- fill.NA(mfuzz_class, mode = 'mean')
+mfuzz_class <- filter.std(mfuzz_class, min.std = 0)
+mfuzz_class <- standardise(mfuzz_class)
+set.seed(123)
+cluster_num <- 9
+mfuzz_cluster <- mfuzz(mfuzz_class, c = cluster_num, m = mestimate(mfuzz_class))
+mfuzz.plot2(mfuzz_class, cl = mfuzz_cluster, mfrow = c(3, 3), time.labels = colnames(smdata))
+
+xm=mfuzz_cluster$cluster[names(mfuzz_cluster$cluster)%in%r]
+
+
+kk=read.csv("KEGG_classdeg6.csv")
+d=data.frame(Pathway=kk$Term,Ratio=kk$Ratio,Pvalue=kk$PValue,Counts=kk$Count)
+d=d[d$Pvalue<0.05,]
+pp=ggplot(d,aes(Ratio,Pathway))+
+labs(x ="Ratio(%)", y = "Pathway",title="Cluster6 KEGG Enrichment",fontface = "bold")+
+geom_point(aes(size=Counts,color= Pvalue))+
+scale_colour_continuous(high="white",low="Red3",limits=c(0,1))+
+theme_bw()+theme(plot.title=element_text(hjust = 0.5,face ="bold"),legend.position="right",
+legend.title=element_text(face ="bold"),axis.title=element_text(face ="bold"))+
+theme(axis.title.x = element_text(size = 14),axis.title.y = element_text(size = 14))+
+theme(axis.text.x = element_text(size = 14,color="black"),
+axis.text.y = element_text(size = 14,color="black"))+
+theme(legend.title=element_text(size = 14),legend.text=element_text(size = 14))
+gsav(pp,"kegg6.png",8,6)
+
+
+ n=x$names[x$class==10]
+ y=select(org.Hs.eg.db, keys=n, columns="ENSEMBL",keytype="SYMBOL")
+  write.csv(y,"class10.csv")
+
+
+
+
+annotation_col = data.frame(SampleType =c(rep("A group",3),rep("B group",3),rep("C group",3)))
+rownames(annotation_col)=colnames(hdata);ann_colors =list(SampleType = c("A group"="#6373ed","B group"="#39ba30","C group"="#8249aa"))
+pp=pheatmap(hdata,scale="row",main="Heatmap of DEGs for groups",border=FALSE,annotation_col=annotation_col,
+color=colorRampPalette(c("green3","black","red3"))(100),show_rownames=F,show_colnames=F,annotation_colors= ann_colors)
+gsav(pp,"hot.png",4,4)
+
+names(ID)=c(rep("AB∩AC",3),rep("AB∩BC",8),rep("BC∩AC",11))
+arow=data.frame(DEGs =c(rep("AB∩AC",3),rep("AB∩BC",8),rep("BC∩AC",11)));rownames(arow)=ID
+ann_colors =list(SampleType = c("A group"="#6373ed","B group"="#39ba30","C group"="#8249aa"),DEGs=c("AB∩AC"="#c93f00","AB∩BC"="#391c82","BC∩AC"="#d80fc1"))
+pp=pheatmap(hhdata,scale="row",main="Heatmap of Various DEGs ",border=FALSE,annotation_col=annotation_col,annotation_row=arow,
+color=colorRampPalette(c("green3","black","red3"))(100),show_rownames=T,show_colnames=F,annotation_colors= ann_colors)
+gsav(pp,"abvlo.png",7,5)
+
+m=t(hhdata)
+colnames(m)=sapply(colnames(m),function(m){unlist(strsplit(m,"gene-"))[2]})
+tdc=cor(m,method="pearson")
+mmc=tdc
+mmp=cor.mtest(m)$p
+mmpx=mmp
+mmpx[mmp>0.05]=""
+mmpx[mmp<=0.05&mmp>0.01]="*"
+mmpx[mmp<=0.01]="**"
+
+mmps=mmp
+mmps[,]=mmpx
+
+
+pp=pheatmap(mmc,main="Correlation Analysis of Candicates",display_numbers = mmpx,border=FALSE,color=colorRampPalette(c("green3","black","red3"))(100),number_color = "white")
+gsav(pp,"abvlo.png",7,6)
+
+
+
+library("org.Hs.eg.db")
+det=c("ACCNUM","ALIAS","ENSEMBL","ENSEMBLPROT","ENSEMBLTRANS","ENTREZID","ENZYME","EVIDENCE","EVIDENCEALL" , "GENENAME" ,"GO","GOALL","IPI",  "MAP",  "OMIM", "ONTOLOGY","ONTOLOGYALL", "PATH", "PFAM", "PMID","PROSITE","REFSEQ","SYMBOL","UCSCKG","UNIGENE","UNIPROT" )
+if(!as.logical(sum(c(cfo,cto)%in%det))){cat(paste("Your cfo or cto must is one of the follow",det,"\n",sep=""));return()}
+x=read.csv(deparse(substitute(f)));x$systemD=1;x[,1]=as.character(x[,1])
+
+y=select(org.Hs.eg.db, keys=ce, columns="ENTREZID",keytype="SYMBOL")
+locay=which(colnames(y)==cto);z=data.frame(NID=y[,locay])
+for(i in 1:nrow(x)){z[which(y[,1]%in%x[i,1]),2:ncol(x)]=x[i,-1]}
+z=unique(z);colnames(z)=c(cto,colnames(x)[-1]);
+z=z[,-which(colnames(x)=="systemD")];fsav(z,"cid_table.csv")}
+
+
+
+y=select(org.Hs.eg.db, keys=cluster5, columns="ENTREZID",keytype="SYMBOL")
+D=na.omit(y$ENTREZID)
+enrich_go=enrichGO(gene=D, OrgDb=org.Hs.eg.db,ont='ALL', keyType='ENTREZID')
+pp=barplot(enrich_go, showCategory=10,split = "ONTOLOGY",label_format=100)+facet_grid(ONTOLOGY~., scale="free") 
+gsav(pp,paste0(file,"go.png"),8,8)
+
+file="kegghui.csv"
+k=read.csv(file)
+xt=LETTERS[1:length(k$Term)]
+pp=ggplot()+geom_col(aes(x=xt,y=k$Ratio,fill=paste(xt,k$Term,paste0("[",k$Count,"~",round(k$Ratio,1),"%]"))))+
+labs(x="Class",y="Frequence(%)")+
+theme_bw()+theme(axis.ticks.x= element_blank())+
+theme(axis.title =element_text(face="bold"),axis.text = element_text(face="bold"))+
+theme(legend.text = element_text(face="bold"),legend.title = element_text(face="bold"))+
+scale_fill_discrete(name="Class")
+
+
+vcb=c("red","orange","yellow","blue","violet")
+l=list();length(l)=5
+names(l)=c("DEGs A","DEGs B","DEGs C","DEGs D","DEGs E")
+l[1]=list(A[A$type!="None",1])
+l[2]=list(B[B$type!="None",1])
+l[3]=list(C[C$type!="None",1])
+l[4]=list(D[D$type!="None",1])
+l[5]=list(E[E$type!="None",1])
+co=vcb[1:length(l)]
+
+sname=paste(gsub(":","_",Sys.time()),"cven.PNG",sep="_")
+address=getwd();gsav2up();
+venn.diagram(l,sname,resolution = 900,alpha=0.5,
+fill=co,main="Set theory analysis of different DEGs",main.pos= c(0.5,1.05),cat.cex = 0.7,cat.fontface=4,
+main.fontface=4,sub="",sub.fontface="bold")
+gsav2down();setwd(address)
+
+l=list();length(l)=2
+names(l)=c("DEGs A","DEGs B")
+l[1]=list(A[A$type!="None",1])
+l[2]=list(B[B$type!="None",1])
+co=vcb[1:length(l)]
+
+sname=paste(gsub(":","_",Sys.time()),"cven.PNG",sep="_")
+address=getwd();gsav2up();
+venn.diagram(l,sname,resolution = 900,alpha=0.5,
+fill=co,main="Set theory analysis of different DEGs",main.pos= c(0.5,1.05),cat.cex = 0.7,cat.fontface=4,
+main.fontface=4,sub="",sub.fontface="bold")
+gsav2down();setwd(address)
+
+
+l=list();length(l)=4
+names(l)=c("DEGs A","DEGs B","DEGs C","DEGs E")
+l[1]=list(A[A$type!="None",1])
+l[2]=list(B[B$type!="None",1])
+l[3]=list(C[C$type!="None",1])
+l[4]=list(E[E$type!="None",1])
+co=vcb[1:length(l)]
+
+
+annotation_col = data.frame(SampleType =c(rep("A group",3),rep("B group",3),rep("C group",3)))
+rownames(annotation_col)=colnames(hdata);ann_colors =list(SampleType = c("A group"="#6373ed","B group"="#39ba30","C group"="#8249aa"))
+
+
+
+BP=ggplot(x[x$Category=="BP",])+geom_col(aes(x=Ratio,y=Term,fill=PValue))+
+labs(x="Ratio (%)",y="Biological Process")+scale_fill_continuous(low="red3",high="white")+
+theme_bw()+theme(plot.title=element_text(hjust = 0.5,face ="bold"),legend.position="right",
+legend.title=element_text(face ="bold"),axis.title=element_text(face ="bold"),axis.text=element_text(face ="bold"))
+
+CC=ggplot(x[x$Category=="CC",])+geom_col(aes(x=Ratio,y=Term,fill=PValue))+
+labs(x="Ratio (%)",y="Cell Component")+scale_fill_continuous(low="red3",high="white")+
+theme_bw()+theme(plot.title=element_text(hjust = 0.5,face ="bold"),legend.position="right",
+legend.title=element_text(face ="bold"),axis.title=element_text(face ="bold"),axis.text=element_text(face ="bold"))
+
+MF=ggplot(x[x$Category=="MF",])+geom_col(aes(x=Ratio,y=Term,fill=PValue))+
+labs(x="Ratio (%)",y="Molecular Function")+scale_fill_continuous(low="red3",high="white")+
+theme_bw()+theme(plot.title=element_text(hjust = 0.5,face ="bold"),legend.position="right",
+legend.title=element_text(face ="bold"),axis.title=element_text(face ="bold"),axis.text=element_text(face ="bold"))
+
+
+library(ggpubr)
+pp=ggarrange(BP,CC,MF,ncol=1) 
+gsav(pp,"pp.png",18,16)
+
+
+xm=mfuzz_cluster$cluster[names(mfuzz_cluster$cluster)%in%r]
+tb=data.frame(table(xm))
+tb$xm=paste("cluster",tb$xm)
+
+pp=ggplot(tb)+geom_col(aes(x=xm,y=Freq),fill="grey",col="black")+
+labs(x=" ",y="Counts",title="The cluster counts of candidate genes")+
+theme_bw()+theme(axis.ticks.x= element_blank())+
+theme(axis.title =element_text(face="bold"),axis.text = element_text(face="bold"))+
+theme(legend.text = element_text(face="bold"),legend.title = element_text(face="bold"))
+gsav(pp,"pp.png",4,4)
+
+xm=mfuzz_cluster$cluster[names(mfuzz_cluster$cluster)%in%ce]
+tb=data.frame(table(xm))
+tb$xm=paste("cluster",tb$xm)
+
+pp=ggplot(tb)+geom_col(aes(x=xm,y=Freq),fill="grey",col="black")+
+    labs(x=" ",y="Counts",title="The cluster counts of 423 DEGs of C intersect E")+
+    theme_bw()+theme(axis.ticks.x= element_blank())+
+    theme(axis.title =element_text(face="bold"),axis.text = element_text(face="bold"))+
+    theme(legend.text = element_text(face="bold"),legend.title = element_text(face="bold"))
+gsav(pp,"pp.png",6,6)
